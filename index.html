@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ModelVenueRouter — AI Model Routing Infrastructure</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0A0514;--surf:#130D24;--primary:#7C3AED;--accent:#22C55E;--text:#F8FAFC;--muted:#94A3B8;--border:rgba(255,255,255,0.08)}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;display:flex;height:100vh;overflow:hidden}
+.sidebar{width:240px;background:var(--surf);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 0;flex-shrink:0}
+.logo{padding:0 24px 24px;font-size:18px;font-weight:700;color:var(--primary)}
+.logo span{color:var(--muted);font-weight:400}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 24px;cursor:pointer;color:var(--muted);font-size:14px;transition:all 0.15s;border-left:3px solid transparent}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,0.04)}
+.nav-item.active{color:var(--primary);background:rgba(124,58,237,0.08);border-left-color:var(--primary)}
+.nav-icon{width:16px;height:16px}
+.sidebar-footer{margin-top:auto;padding:16px 24px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.agent-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:6px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.main{flex:1;overflow-y:auto;padding:32px}
+.page{display:none}.page.active{display:block}
+.page-title{font-size:24px;font-weight:700;margin-bottom:4px}
+.page-sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.card{background:var(--surf);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
+.card:hover{border-color:rgba(124,58,237,0.3)}
+.metric-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px}
+.metric-value{font-size:26px;font-weight:700;font-family:monospace}
+.metric-value.purple{color:var(--primary)}
+.metric-value.green{color:var(--accent)}
+.metric-delta{font-size:12px;margin-top:4px;color:var(--accent)}
+.card-title{font-size:14px;font-weight:600;margin-bottom:16px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:10px 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);border-bottom:1px solid var(--border)}
+td{padding:10px 12px;font-size:13px;border-bottom:1px solid rgba(255,255,255,0.04);font-family:monospace}
+tr:hover td{background:rgba(255,255,255,0.02)}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:500}
+.badge-green{background:rgba(34,197,94,0.15);color:#22C55E}
+.badge-purple{background:rgba(124,58,237,0.15);color:#A78BFA}
+.badge-amber{background:rgba(245,158,11,0.15);color:#F59E0B}
+.badge-red{background:rgba(239,68,68,0.15);color:#EF4444}
+.bar-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.bar-label{width:140px;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{flex:1;height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;background:var(--primary)}
+.bar-fill.green{background:var(--accent)}
+.bar-fill.amber{background:#F59E0B}
+.bar-val{width:70px;text-align:right;color:var(--text);font-family:monospace;font-size:12px}
+</style>
+</head>
+<body>
+<nav class="sidebar">
+  <div class="logo">ModelVenue<span>Router</span></div>
+  <div class="nav-item active" onclick="showPage('routing',this)">
+    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+    Routing Dashboard
+  </div>
+  <div class="nav-item" onclick="showPage('benchmarks',this)">
+    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+    Provider Benchmarks
+  </div>
+  <div class="nav-item" onclick="showPage('cost',this)">
+    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    Cost Breakdown
+  </div>
+  <div class="nav-item" onclick="showPage('fallback',this)">
+    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+    Fallback Chains
+  </div>
+  <div class="nav-item" onclick="showPage('quality',this)">
+    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+    Quality Scores
+  </div>
+  <div class="sidebar-footer">
+    <div><span class="agent-dot"></span>8 agents active</div>
+    <div style="margin-top:4px">19M tokens/day</div>
+  </div>
+</nav>
+<main class="main">
+  <div class="page active" id="page-routing">
+    <div class="page-title">Routing Dashboard</div>
+    <div class="page-sub">Real-time model routing decisions and traffic distribution</div>
+    <div class="grid-4">
+      <div class="card"><div class="metric-label">Requests Today</div><div class="metric-value purple">284,920</div><div class="metric-delta">↑ 12% vs yesterday</div></div>
+      <div class="card"><div class="metric-label">Avg Latency</div><div class="metric-value green">1.24s</div><div class="metric-delta">↓ 0.18s improvement</div></div>
+      <div class="card"><div class="metric-label">Cost Today</div><div class="metric-value">$842</div><div class="metric-delta">↓ 8% vs budget</div></div>
+      <div class="card"><div class="metric-label">Quality Score</div><div class="metric-value green">94.2%</div><div class="metric-delta">↑ 1.8% this week</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Traffic by Provider</div>
+      <div class="bar-row"><div class="bar-label">mimo-v2.5pro</div><div class="bar-track"><div class="bar-fill" style="width:42%"></div></div><div class="bar-val">42%</div></div>
+      <div class="bar-row"><div class="bar-label">mimo-v2.5</div><div class="bar-track"><div class="bar-fill green" style="width:31%"></div></div><div class="bar-val">31%</div></div>
+      <div class="bar-row"><div class="bar-label">claude-sonnet</div><div class="bar-track"><div class="bar-fill amber" style="width:18%"></div></div><div class="bar-val">18%</div></div>
+      <div class="bar-row"><div class="bar-label">gpt-4o-mini</div><div class="bar-track"><div class="bar-fill amber" style="width:9%"></div></div><div class="bar-val">9%</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Recent Routing Decisions</div>
+      <table>
+        <thead><tr><th>Task Class</th><th>Routed To</th><th>Reason</th><th>Latency</th><th>Cost</th><th>Quality</th></tr></thead>
+        <tbody>
+          <tr><td>Critical analysis</td><td>mimo-v2.5pro</td><td>High complexity</td><td>2.1s</td><td>$0.018</td><td><span class="badge badge-green">98%</span></td></tr>
+          <tr><td>Routine summary</td><td>mimo-v2.5</td><td>Cost optimize</td><td>0.8s</td><td>$0.004</td><td><span class="badge badge-green">94%</span></td></tr>
+          <tr><td>Code generation</td><td>claude-sonnet</td><td>Capability match</td><td>1.6s</td><td>$0.012</td><td><span class="badge badge-green">96%</span></td></tr>
+          <tr><td>Classification</td><td>mimo-v2.5</td><td>Low urgency</td><td>0.6s</td><td>$0.002</td><td><span class="badge badge-amber">88%</span></td></tr>
+          <tr><td>Risk assessment</td><td>mimo-v2.5pro</td><td>High stakes</td><td>2.4s</td><td>$0.022</td><td><span class="badge badge-green">99%</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="page" id="page-benchmarks">
+    <div class="page-title">Provider Benchmarks</div>
+    <div class="page-sub">Comparative performance across model providers</div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Provider</th><th>Avg Latency</th><th>Quality Score</th><th>Cost/1K tokens</th><th>Uptime</th><th>Best For</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>mimo-v2.5pro</td><td>2.1s</td><td>98.2%</td><td>$0.018</td><td>99.9%</td><td>Critical reasoning</td><td><span class="badge badge-green">Active</span></td></tr>
+          <tr><td>mimo-v2.5</td><td>0.8s</td><td>93.8%</td><td>$0.004</td><td>99.8%</td><td>Routine tasks</td><td><span class="badge badge-green">Active</span></td></tr>
+          <tr><td>claude-sonnet</td><td>1.6s</td><td>96.1%</td><td>$0.012</td><td>99.7%</td><td>Code + analysis</td><td><span class="badge badge-green">Active</span></td></tr>
+          <tr><td>gpt-4o-mini</td><td>0.6s</td><td>87.4%</td><td>$0.003</td><td>99.5%</td><td>Classification</td><td><span class="badge badge-amber">Fallback</span></td></tr>
+          <tr><td>gemini-flash</td><td>0.5s</td><td>84.2%</td><td>$0.002</td><td>98.9%</td><td>High volume</td><td><span class="badge badge-amber">Fallback</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="page" id="page-cost">
+    <div class="page-title">Cost Breakdown</div>
+    <div class="page-sub">Token spend and cost attribution by provider and task class</div>
+    <div class="grid-4">
+      <div class="card"><div class="metric-label">Daily Spend</div><div class="metric-value purple">$842</div></div>
+      <div class="card"><div class="metric-label">Budget</div><div class="metric-value green">$920</div></div>
+      <div class="card"><div class="metric-label">Savings vs Naive</div><div class="metric-value green">$284</div></div>
+      <div class="card"><div class="metric-label">Tokens Today</div><div class="metric-value">19.2M</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Cost by Provider</div>
+      <div class="bar-row"><div class="bar-label">mimo-v2.5pro</div><div class="bar-track"><div class="bar-fill" style="width:58%"></div></div><div class="bar-val">$488</div></div>
+      <div class="bar-row"><div class="bar-label">mimo-v2.5</div><div class="bar-track"><div class="bar-fill green" style="width:18%"></div></div><div class="bar-val">$152</div></div>
+      <div class="bar-row"><div class="bar-label">claude-sonnet</div><div class="bar-track"><div class="bar-fill amber" style="width:15%"></div></div><div class="bar-val">$126</div></div>
+      <div class="bar-row"><div class="bar-label">gpt-4o-mini</div><div class="bar-track"><div class="bar-fill amber" style="width:9%"></div></div><div class="bar-val">$76</div></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-fallback">
+    <div class="page-title">Fallback Chains</div>
+    <div class="page-sub">Configured fallback sequences for provider outages and quality degradation</div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Task Class</th><th>Primary</th><th>Fallback 1</th><th>Fallback 2</th><th>Trigger</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Critical reasoning</td><td>mimo-v2.5pro</td><td>claude-sonnet</td><td>gpt-4o</td><td>Latency &gt;5s or quality &lt;90%</td><td><span class="badge badge-green">Ready</span></td></tr>
+          <tr><td>Routine tasks</td><td>mimo-v2.5</td><td>gpt-4o-mini</td><td>gemini-flash</td><td>Latency &gt;2s or quality &lt;80%</td><td><span class="badge badge-green">Ready</span></td></tr>
+          <tr><td>Code generation</td><td>claude-sonnet</td><td>mimo-v2.5pro</td><td>gpt-4o</td><td>Quality &lt;92%</td><td><span class="badge badge-green">Ready</span></td></tr>
+          <tr><td>Classification</td><td>mimo-v2.5</td><td>gemini-flash</td><td>gpt-4o-mini</td><td>Latency &gt;1.5s</td><td><span class="badge badge-green">Ready</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="page" id="page-quality">
+    <div class="page-title">Quality Scores</div>
+    <div class="page-sub">Output quality evaluation by provider and task class</div>
+    <div class="card">
+      <div class="card-title">Quality by Provider</div>
+      <div class="bar-row"><div class="bar-label">mimo-v2.5pro</div><div class="bar-track"><div class="bar-fill green" style="width:98%"></div></div><div class="bar-val">98.2%</div></div>
+      <div class="bar-row"><div class="bar-label">claude-sonnet</div><div class="bar-track"><div class="bar-fill green" style="width:96%"></div></div><div class="bar-val">96.1%</div></div>
+      <div class="bar-row"><div class="bar-label">mimo-v2.5</div><div class="bar-track"><div class="bar-fill green" style="width:94%"></div></div><div class="bar-val">93.8%</div></div>
+      <div class="bar-row"><div class="bar-label">gpt-4o-mini</div><div class="bar-track"><div class="bar-fill amber" style="width:87%"></div></div><div class="bar-val">87.4%</div></div>
+      <div class="bar-row"><div class="bar-label">gemini-flash</div><div class="bar-track"><div class="bar-fill amber" style="width:84%"></div></div><div class="bar-val">84.2%</div></div>
+    </div>
+  </div>
+</main>
+<script>
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>
